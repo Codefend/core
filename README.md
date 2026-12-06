@@ -18,7 +18,11 @@ Beyond simple obfuscation, Codefend delivers advanced features, integrating smoo
 
 ## Naming conventions
 
-Codefend uses naming conventions to select names in source code and file paths. The guides below explain how to adopt them in your project.
+Starting with **v3.3.0**, **`m_` is the recommended prefix** for words in source code and for file and folder names you want Codefend to obfuscate. The CLI can rename matching files and folders in the generated project.
+
+**The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** When using a plugin, keep file and folder names unchanged and use `m_` only for names inside file contents. Changing path text without renaming the corresponding files can break imports and asset references.
+
+The guides below explain how to adopt the convention in your project.
 
 - [Code naming convention](https://codefend.github.io/docs/basic-usage/naming-conventions/code-naming-convention)
 - [Folder and files naming convention](https://codefend.github.io/docs/basic-usage/naming-conventions/folders-files-naming-convention)
