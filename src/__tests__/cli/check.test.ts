@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { checkCommand } from "../../cli/commands/check.js";
 import { readFile } from "../../core/generation/read.js";
-import { validateGenerationPaths } from "../../core/generation/validate.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import { CODEFEND_CHECK_ERROR } from "../../core/utils/constants.js";
 
 vi.mock("../../core/generation/read.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../core/generation/read.js")>()),
   readFile: vi.fn(),
 }));
-vi.mock("../../core/generation/validate.js", () => ({ validateGenerationPaths: vi.fn() }));
+vi.mock("../../core/generation/path-validation.js", () => ({ validateGenerationPaths: vi.fn() }));
 
 describe("Check command", () => {
   const originalExitCode = process.exitCode;

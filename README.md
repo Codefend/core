@@ -184,8 +184,6 @@ For a more detailed explanation, please refer to the [obfuscation](https://codef
 
 ### `Step 3`: install dependencies, build and deploy the obfuscated project
 
-The CLI validates `generation.inputDir` and `generation.outputDir` before removing existing output. Missing or unreadable input, invalid paths, filesystem-root output, and output that equals or contains the input or working directory produce a validation error and a nonzero exit status. Existing path aliases, including directory links, are checked too. `codefend --check` runs the same validation without generating files. Keep a separate generated output directory; the default `codefend-output` folder inside the project remains supported.
-
 Please refer to the [build and deployment](https://codefend.github.io/docs/distribution/build-and-deployment) and [ troubleshooting](https://codefend.github.io/docs/distribution/troubleshooting) sections of the docs.
 
 ## Examples

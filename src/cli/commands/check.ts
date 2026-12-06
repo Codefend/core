@@ -1,5 +1,5 @@
 import { readFile, tryParse } from "../../core/generation/read.js";
-import { validateGenerationPaths } from "../../core/generation/validate.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import {
   CODEFEND_CHECK_ERROR,
   CODEFEND_CHECK_WARNING,

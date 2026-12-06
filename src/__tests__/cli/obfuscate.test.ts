@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { obfuscateCommand } from "../../cli/commands/obfuscate.js";
 import { getAllFileNamesInDir, readFile } from "../../core/generation/read.js";
 import { writeFile } from "../../core/generation/write.js";
-import { validateGenerationPaths } from "../../core/generation/validate.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import { copyFolder } from "../../core/generation/copy.js";
 import { removeFolder } from "../../core/generation/remove.js";
 import { CODEFEND_CHECK_ERROR, getFileReadErrorMessage } from "../../core/utils/constants.js";
@@ -13,7 +13,7 @@ vi.mock("../../core/generation/copy.js", () => ({ copyFolder: vi.fn() }));
 vi.mock("../../core/generation/remove.js", () => ({ removeFolder: vi.fn() }));
 vi.mock("../../core/generation/read.js", () => ({ getAllFileNamesInDir: vi.fn(), readFile: vi.fn() }));
 vi.mock("../../core/generation/write.js", () => ({ writeFile: vi.fn() }));
-vi.mock("../../core/generation/validate.js", () => ({ validateGenerationPaths: vi.fn() }));
+vi.mock("../../core/generation/path-validation.js", () => ({ validateGenerationPaths: vi.fn() }));
 
 describe("Obfuscate command", () => {
   const originalExitCode = process.exitCode;

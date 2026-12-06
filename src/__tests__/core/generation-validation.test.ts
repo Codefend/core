@@ -3,7 +3,7 @@ import os from "os";
 import path from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { validateGenerationPaths } from "../../core/generation/validate.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import { CODEFEND_CHECK_ERROR } from "../../core/utils/constants.js";
 
 function linkDirectory(target: string, alias: string, skip: (reason: string) => void): void {

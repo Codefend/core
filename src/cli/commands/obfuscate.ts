@@ -3,7 +3,7 @@ import { copyFolder } from "../../core/generation/copy.js";
 import { getAllFileNamesInDir, readFile } from "../../core/generation/read.js";
 import { removeFolder } from "../../core/generation/remove.js";
 import { writeFile } from "../../core/generation/write.js";
-import { validateGenerationPaths } from "../../core/generation/validate.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import {
   buildDebugOptions,
   buildGenerationOptions,
