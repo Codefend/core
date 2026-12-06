@@ -3,6 +3,7 @@ import { validateGenerationPaths } from "../../core/generation/path-validation.j
 import {
   CODEFEND_CHECK_ERROR,
   CODEFEND_CHECK_WARNING,
+  DEFAULT_PARSER_NAME,
   DEFAULT_PREFIX,
   OPTIONS_FILE_NAME,
   OPTIONS_FILE_PATH,
@@ -92,11 +93,20 @@ function validateGenerationPackageLock(checkResults: ICheckResults, options: IOp
 }
 
 function validateDeprecatedParser(checkResults: ICheckResults, options: IOptions): void {
-  if (options.debug?.ignoredWarnings?.includes(CODEFEND_CHECK_WARNING.deprecatedDefaultParser.code)) {
+  const ignoredWarnings = options.debug?.ignoredWarnings;
+  const warning = CODEFEND_CHECK_WARNING.deprecatedDefaultParser;
+  if (ignoredWarnings === "all" || ignoredWarnings?.includes(warning.code)) {
     return;
   }
-  if (options.parser?.name === PARSER_NAMES.Parser_A) {
-    checkResults.warnings.push(CODEFEND_CHECK_WARNING.deprecatedDefaultParser);
+  const parserName = options.parser?.name || DEFAULT_PARSER_NAME;
+  const legacyParsers: readonly string[] = [
+    PARSER_NAMES.default,
+    PARSER_NAMES.codeOnly,
+    PARSER_NAMES.fileOnly,
+    PARSER_NAMES.Parser_A,
+  ];
+  if (legacyParsers.includes(parserName)) {
+    checkResults.warnings.push({ ...warning, message: `Parser '${parserName}' ${warning.message}` });
   }
 }
 
