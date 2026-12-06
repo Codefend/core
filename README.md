@@ -10,11 +10,15 @@
 ![NPM](https://img.shields.io/node/v/codefend)
 ![NPM](https://img.shields.io/npm/l/codefend)
 
-**Choose the names. Keep your source readable. Distribute an obfuscated copy.**
+## Protect Any Source Code
 
-Codefend replaces selected names across source files to make distributed code harder to read. Mark the application-owned names you want to change with `m_`, then generate a copy for distribution while keeping your working source readable.
+**Make your code harder to read. Add a layer of obfuscation.**
 
-Codefend matches text across languages and file types, so the same naming convention can connect Python, JavaScript, C++, HTML, CSS, and other text sources. Use the CLI for source projects or a plugin for your existing build.
+Mark the internal variables, functions, classes, and properties you want to rename with `m_`. With the matching preset selected, Codefend replaces matching marked names and their references consistently across processed files, subject to your transformation and ignore settings. Keep readable originals and generate an obfuscated copy for distribution.
+
+Codefend works on source text, so you can use it with Python, JavaScript, C++, or any other language where you can mark internal names. The same approach applies to Vue, React, Angular, and other frameworks. Keep names required by libraries, frameworks, and public interfaces unchanged, and test the generated build.
+
+**Beyond ordinary JavaScript minification:** Codefend can rename marked object properties, HTML/CSS selectors, and JSON/XML field names that a typical minifier setup leaves unchanged. Some minifiers also offer [property mangling](https://esbuild.github.io/api/#mangle-props); Codefend lets you choose names to transform consistently across different source types.
 
 ## Where Codefend helps
 
@@ -23,13 +27,15 @@ Codefend matches text across languages and file types, so the same naming conven
 | [Source delivered to others](https://codefend.github.io/docs/examples/python) | Rename internal symbols in source you distribute, such as Python scripts, PHP/Lua code, or [Arduino sketches](https://codefend.github.io/docs/examples/arduino). |
 | [HTML, CSS, and JavaScript together](https://codefend.github.io/docs/examples/html-css) | Keep selected class names, IDs, and their references consistent across files. |
 | [JSON/XML fields shared between systems](https://codefend.github.io/docs/examples/shared-data) | Use one versioned static mapping for owned fields shared by apps, services, games, or devices. |
-| [Alongside minification](https://codefend.github.io/docs/advanced-usage/multi-layer-obfuscation) | Combine selective renaming with your existing minifier or obfuscator, then test the final output. |
+| [Two layers of obfuscation](https://codefend.github.io/docs/advanced-usage/multi-layer-obfuscation) | Rename selected names with Codefend, then run a minifier with name mangling or another obfuscator on the already-obfuscated output. Test the result of both stages. |
 
 Obfuscation makes names less descriptive; it does not encrypt code or protect embedded secrets. Preserve public interfaces and verify the generated program before distributing it.
 
 ## Naming conventions
 
 Starting with **v3.3.0**, **`m_` is the recommended prefix** for words in source code and for file and folder names you want Codefend to obfuscate. The CLI can rename matching files and folders in the generated project.
+
+The `startWithMAndUnderscore` preset selects `m_` followed by an ASCII letter and then letters or digits, such as `m_total` or `m_retryCount`. Additional underscores, as in `m_total_amount`, are not selected. Mark names whose references you control and update their references together.
 
 **The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** When using a plugin, keep file and folder names unchanged and use `m_` only for names inside file contents. Changing path text without renaming the corresponding files can break imports and asset references.
 
