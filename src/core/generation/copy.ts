@@ -4,6 +4,7 @@ import path from "path";
 import { IInternalParserOptions, IInternalTransformationOptions } from "../../models/internal.js";
 import { obfuscate } from "../process/obfuscate.js";
 import { IRuntimeOptions } from "../process/runtime.js";
+import { isSameOrAncestor } from "./paths.js";
 
 export function copyFolder(
   from: string,
@@ -14,28 +15,28 @@ export function copyFolder(
   runtimeOptions: IRuntimeOptions,
 ): void {
   if (!fs.existsSync(to)) fs.mkdirSync(to);
-  fs.readdirSync(from).forEach((element) => {
-    if (ignoredFilesInGeneration.includes(element)) return;
-    if (fs.lstatSync(path.join(from, element)).isFile()) {
-      fs.copyFileSync(
-        path.join(from, element),
-        path.join(
-          obfuscate(to, transformationOptions, parserOptions, runtimeOptions),
-          obfuscate(element, transformationOptions, parserOptions, runtimeOptions),
-        ),
+  const outputRoot = fs.realpathSync.native(to);
+
+  function copyDirectoryContents(sourceDirectory: string, destinationDirectory: string): void {
+    fs.readdirSync(sourceDirectory).forEach((element) => {
+      if (ignoredFilesInGeneration.includes(element)) return;
+      const source = path.join(sourceDirectory, element);
+      // Keep one output identity for the whole traversal, including directory aliases.
+      if (isSameOrAncestor(outputRoot, fs.realpathSync.native(source))) return;
+
+      const isFile = fs.lstatSync(source).isFile();
+      const destination = path.join(
+        obfuscate(destinationDirectory, transformationOptions, parserOptions, runtimeOptions),
+        obfuscate(element, transformationOptions, parserOptions, runtimeOptions),
       );
-    } else {
-      copyFolder(
-        path.join(from, element),
-        path.join(
-          obfuscate(to, transformationOptions, parserOptions, runtimeOptions),
-          obfuscate(element, transformationOptions, parserOptions, runtimeOptions),
-        ),
-        ignoredFilesInGeneration,
-        transformationOptions,
-        parserOptions,
-        runtimeOptions,
-      );
-    }
-  });
+      if (isFile) {
+        fs.copyFileSync(source, destination);
+      } else {
+        if (!fs.existsSync(destination)) fs.mkdirSync(destination);
+        copyDirectoryContents(source, destination);
+      }
+    });
+  }
+
+  copyDirectoryContents(from, to);
 }
