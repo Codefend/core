@@ -10,11 +10,22 @@
 ![NPM](https://img.shields.io/node/v/codefend)
 ![NPM](https://img.shields.io/npm/l/codefend)
 
-`Codefend` is a dynamic 🪩 CLI tool that obfuscates your source code, folders, and file names, compatible with any programming language or framework.
-It delivers powerful obfuscation while ensuring performance maintained ⚡, so you benefit from enhanced security without compromising your application's speed or efficiency.
-Additionally, Codefend offers plugins for [Webpack](https://www.npmjs.com/package/webpack-plugin-codefend), [Rollup](https://www.npmjs.com/package/rollup-plugin-codefend), [Vite](https://www.npmjs.com/package/vite-plugin-codefend), and [esbuild](https://www.npmjs.com/package/esbuild-plugin-codefend).
+**Choose the names. Keep your source readable. Distribute an obfuscated copy.**
 
-Beyond simple obfuscation, Codefend delivers advanced features, integrating smoothly with current uglifiers or minifiers. It employs a two-layer obfuscation 🪞 process, embedding hidden code within hidden code for irreversible source code protection.
+Codefend replaces selected names across source files to make distributed code harder to read. Mark the application-owned names you want to change with `m_`, then generate a copy for distribution while keeping your working source readable.
+
+Codefend matches text across languages and file types, so the same naming convention can connect Python, JavaScript, C++, HTML, CSS, and other text sources. Use the CLI for source projects or a plugin for your existing build.
+
+## Where Codefend helps
+
+| Use case | What you can do |
+| --- | --- |
+| [Source delivered to others](https://codefend.github.io/docs/examples/python) | Rename internal symbols in source you distribute, such as Python scripts, PHP/Lua code, or [Arduino sketches](https://codefend.github.io/docs/examples/arduino). |
+| [HTML, CSS, and JavaScript together](https://codefend.github.io/docs/examples/html-css) | Keep selected class names, IDs, and their references consistent across files. |
+| [JSON/XML fields shared between systems](https://codefend.github.io/docs/examples/shared-data) | Use one versioned static mapping for owned fields shared by apps, services, games, or devices. |
+| [Alongside minification](https://codefend.github.io/docs/advanced-usage/multi-layer-obfuscation) | Combine selective renaming with your existing minifier or obfuscator, then test the final output. |
+
+Obfuscation makes names less descriptive; it does not encrypt code or protect embedded secrets. Preserve public interfaces and verify the generated program before distributing it.
 
 ## Naming conventions
 
@@ -35,63 +46,59 @@ Visit the [docs](https://codefend.github.io/docs/) for instructions, examples, a
 
 ## Installation
 
-#### `Globally`
+Use Node.js 18 or later on the computer running Codefend, even when your source is written in another language.
+
+Install it in your project and create the configuration once:
 
 ```bash
-npm install -g codefend
-codefend -i  //required only the first time, generates .codefendrc.json
-codefend -o  //obfuscates your whole project inside a new directory: 'codefend-output'
+npm install --save-dev codefend
+npx codefend --init
 ```
 
-#### `Dev dependency`
+In `.codefendrc.json`, set `parser.name` to `startWithMAndUnderscore` to select `m_` names. Point `generation.inputDir` at the text sources you want to process and `generation.outputDir` at a dedicated generated directory. The [configuration guide](https://codefend.github.io/docs/basic-usage/generating-configuration) provides a complete example.
+
+Mark your internal names with `m_`, as shown in [Basic Usage](#basic-usage), then check the configuration and generate the output:
 
 ```bash
-npm install -D codefend
+npx codefend --check
+npx codefend --obfuscate
 ```
 
-#### `npx`
+Build and test the generated copy before distribution. Keep binary assets outside the processed source tree; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
 
-In case you want to execute it directly without installing it on your machine:
+For projects without an npm setup, you can install the CLI globally with `npm install --global codefend` and use `codefend` in place of `npx codefend` above.
 
-```bash
-npx codefend -i  //required only the first time, generates .codefendrc.json
-npx codefend -o  //obfuscates your whole project inside a new directory: 'codefend-output'
-```
+### Build tool plugins
 
-#### `Webpack`
+Add Codefend to an existing build using the plugin for your tool. Each guide includes its configuration and supported workflow.
 
-If you're using Webpack, you can use [webpack-plugin-codefend](https://www.npmjs.com/package/webpack-plugin-codefend) instead of directly using the CLI, keeping in mind that not all features are propagated to the plugin and may take time to become available.
+| Build tool | Package | Setup guide |
+| --- | --- | --- |
+| Vite | [vite-plugin-codefend](https://www.npmjs.com/package/vite-plugin-codefend) | [Vite guide](https://codefend.github.io/docs/examples/vite) |
+| esbuild | [esbuild-plugin-codefend](https://www.npmjs.com/package/esbuild-plugin-codefend) | [esbuild guide](https://codefend.github.io/docs/examples/esbuild) |
+| Rollup | [rollup-plugin-codefend](https://www.npmjs.com/package/rollup-plugin-codefend) | [Rollup guide](https://codefend.github.io/docs/examples/rollup) |
+| Webpack | [webpack-plugin-codefend](https://www.npmjs.com/package/webpack-plugin-codefend) | [Webpack guide](https://codefend.github.io/docs/examples/webpack) |
 
-#### `Rollup`
-
-If you're using Rollup, you can use [rollup-plugin-codefend](https://www.npmjs.com/package/rollup-plugin-codefend) instead of directly using the CLI, keeping in mind that not all features are propagated to the plugin and may take time to become available.
-
-#### `Vite`
-
-If you're using Vite, use [vite-plugin-codefend](https://www.npmjs.com/package/vite-plugin-codefend) to obfuscate production builds while keeping the development server and HMR unchanged. See the [Vite build guide](https://codefend.github.io/docs/examples/vite) for setup. The plugin exposes transformation and debug options; not all CLI features are available.
-
-#### `esbuild`
-
-For esbuild projects, [esbuild-plugin-codefend](https://www.npmjs.com/package/esbuild-plugin-codefend) transforms source files through esbuild's JavaScript build API. See the [esbuild build guide](https://codefend.github.io/docs/examples/esbuild) for installation, configuration, and an executable example.
+Plugins transform file contents; keep file and folder names unchanged. Their options and build hooks differ, so follow the guide for your selected tool.
 
 ## Commands
 
 ```shell
 Usage: codefend [options]
 
-Defend Your Code By All Means Necessary. 💪 😎
+Protect Any Source Code.
 
 Options:
   -i, --init       Create the config file (.codefendrc.json)
-  -o, --obfuscate  Obfuscate the project
   -c, --check      Check the config file for potential warnings/errors
+  -o, --obfuscate  Obfuscate the project
   -v, --version    Output the version number
   -h, --help       Display help for command
 ```
 
 ## Basic Usage
 
-### `Step 1`: Naming convention
+### JavaScript
 
 Prefix the application-owned names you want to obfuscate with `m_`, including classes, methods, parameters, and local variables.
 
@@ -118,6 +125,8 @@ class Ox0 {
 const Ox5 = new Ox0();
 console.log(Ox5.Ox1(2, 3)); // 5
 ```
+
+### HTML and CSS
 
 The same prefix keeps references consistent across HTML and CSS:
 
@@ -153,26 +162,7 @@ The same prefix keeps references consistent across HTML and CSS:
 </html>
 ```
 
-### `Step 2`: Run the CLI
-
-`navigate to the root of your project and run the following commands:`
-
-```bash
-codefend -i  //required only the first time, generates .codefendrc.json
-
-```
-
-For these examples, set `parser.name` to `startWithMAndUnderscore` in `.codefendrc.json` to select `m_` names.
-
-```bash
-codefend -o  //obfuscates your whole project inside a new directory: 'codefend-output'
-```
-
-For a more detailed explanation, please refer to the [obfuscation](https://codefend.github.io/docs/basic-usage/obfuscation) section of the docs.
-
-### `Step 3`: install dependencies, build and deploy the obfuscated project
-
-Please refer to the [build and deployment](https://codefend.github.io/docs/distribution/build-and-deployment) and [ troubleshooting](https://codefend.github.io/docs/distribution/troubleshooting) sections of the docs.
+These previews use a fresh mapping for each example. Exact generated names can vary with your project. Follow the [CLI workflow](#installation) above to generate your files, then build and test the output. See [troubleshooting](https://codefend.github.io/docs/distribution/troubleshooting) if the result differs from the original.
 
 ## Examples
 
