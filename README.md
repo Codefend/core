@@ -89,16 +89,18 @@ Options:
 
 ### `Step 1`: Naming convention
 
-`Add prefixes to the words that you want to encrypt.`
+Prefix the application-owned names you want to obfuscate with `m_`, including classes, methods, parameters, and local variables.
 
 ```js
-//as a starting point:  prefix the words that should be encrypted with l_
-class l_Calculator {
-  l_sum(l_a, l_b) {
-    const l_results = l_a + l_b;
-    return l_results;
+class m_Calculator {
+  m_sum(m_a, m_b) {
+    const m_results = m_a + m_b;
+    return m_results;
   }
 }
+
+const m_calculator = new m_Calculator();
+console.log(m_calculator.m_sum(2, 3)); // 5
 
 //>>>>>>==== Will Become ======<<<<<<
 
@@ -109,44 +111,24 @@ class Ox0 {
   }
 }
 
-// Or for a better organized naming convention:
-/** 
- * 
-1- class -> starts with c_
-2- function -> starts with f_
-3- parameter -> starts with p_
-4- local variable -> starts with l_
-*/
-class c_Calculator {
-  f_sum(p_a, p_b) {
-    const l_results = p_a + p_b;
-    return l_results;
-  }
-}
-
-//>>>>>>==== Same results ======<<<<<<
-class Ox0 {
-  Ox1(Ox2, Ox3) {
-    const Ox4 = Ox2 + Ox3;
-    return Ox4;
-  }
-}
+const Ox5 = new Ox0();
+console.log(Ox5.Ox1(2, 3)); // 5
 ```
 
-```html
-<!-- Html example, can work also with Angular,React,Vue,Svelte... in the same way -->
+The same prefix keeps references consistent across HTML and CSS:
 
+```html
 <html>
   <head>
     <style>
-      .l_red {
+      .m_red {
         color: red;
       }
     </style>
   </head>
   <body>
-    <div class="l_red">l_secret</div>
-    <div class="l_red">Hello World</div>
+    <div class="m_red">m_secret</div>
+    <div class="m_red">Hello World</div>
   </body>
 </html>
 
@@ -155,14 +137,14 @@ class Ox0 {
 <html>
   <head>
     <style>
-      .Ox1 {
+      .Ox0 {
         color: red;
       }
     </style>
   </head>
   <body>
-    <div class="Ox1">Ox0</div>
-    <div class="Ox1">Hello World</div>
+    <div class="Ox0">Ox1</div>
+    <div class="Ox0">Hello World</div>
   </body>
 </html>
 ```
@@ -175,6 +157,8 @@ class Ox0 {
 codefend -i  //required only the first time, generates .codefendrc.json
 
 ```
+
+For these examples, set `parser.name` to `startWithMAndUnderscore` in `.codefendrc.json` to select `m_` names.
 
 ```bash
 codefend -o  //obfuscates your whole project inside a new directory: 'codefend-output'
