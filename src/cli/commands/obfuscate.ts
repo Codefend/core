@@ -3,6 +3,7 @@ import { copyFolder } from "../../core/generation/copy.js";
 import { getAllFileNamesInDir, readFile } from "../../core/generation/read.js";
 import { removeFolder } from "../../core/generation/remove.js";
 import { writeFile } from "../../core/generation/write.js";
+import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import {
   buildDebugOptions,
   buildGenerationOptions,
@@ -13,10 +14,19 @@ import { obfuscate } from "../../core/process/obfuscate.js";
 import { buildRuntimeOptions } from "../../core/process/runtime.js";
 import { getFileReadErrorMessage } from "../../core/utils/constants.js";
 import { IOptions } from "../../models/options.js";
+import { printCheckResults } from "../output/checkResults.js";
 
 export function obfuscateCommand(options: IOptions | null): void {
   if (!options) {
+    process.exitCode = 1;
     console.warn("Obfuscation process canceled due to unresolved errors.");
+    return;
+  }
+
+  const generationErrors = validateGenerationPaths(options.generation);
+  if (generationErrors.length > 0) {
+    printCheckResults({ errors: generationErrors, warnings: [] }, options);
+    process.exitCode = 1;
     return;
   }
 
@@ -24,6 +34,7 @@ export function obfuscateCommand(options: IOptions | null): void {
   const transformationOptions = buildTransformationOptions(options.transformation);
   const parserOptionsResponse = buildParserOptions(options.parser);
   if (parserOptionsResponse.error) {
+    process.exitCode = 1;
     console.warn(parserOptionsResponse.error.errorDescription);
     return;
   }

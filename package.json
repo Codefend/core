@@ -54,6 +54,7 @@
     }
   },
   "files": [
+    "CHANGELOG.md",
     "dist",
     "bin/**"
   ],
@@ -70,7 +71,7 @@
     "test": "vitest",
     "test:run": "vitest --run",
     "test:coverage": "vitest run --coverage",
-    "test:package": "node scripts/check-package.mjs",
+    "test:package": "node scripts/check-package.mjs && node scripts/check-generation-cli.mjs",
     "lint": "eslint src --fix",
     "lint:check": "eslint src",
     "spell:check": "cspell \"{README.md,CODE_OF_CONDUCT.md,CONTRIBUTING.md,.github/*.md,src/**/*.ts}\"",
