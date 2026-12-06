@@ -72,8 +72,12 @@ jobs:
               run: npm run type:check
 
     test:
-        name: ⚡ Tests
-        runs-on: ubuntu-latest
+        name: ⚡ Tests (${{ matrix.os }})
+        strategy:
+            fail-fast: false
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        runs-on: ${{ matrix.os }}
         steps:
             - uses: actions/checkout@v4
             - uses: actions/setup-node@v4
@@ -85,6 +89,10 @@ jobs:
               run: npm run test:run
             - name: Coverage
               run: npm run test:coverage
+            - name: Build package for CLI regressions
+              run: npm run build
+            - name: Package and filesystem CLI contracts
+              run: npm run test:package
 
     build:
         name: 🚀 Build
