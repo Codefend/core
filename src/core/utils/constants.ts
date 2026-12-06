@@ -125,6 +125,18 @@ export const CODEFEND_CHECK_WARNING = {
 } as const;
 
 export const CODEFEND_CHECK_ERROR = {
+  generationInvalidInput: {
+    code: "@generation/invalid-input-error",
+    message: `Invalid 'generation.inputDir' in ${OPTIONS_FILE_NAME}.`,
+  },
+  generationInvalidOutput: {
+    code: "@generation/invalid-output-error",
+    message: `Invalid 'generation.outputDir' in ${OPTIONS_FILE_NAME}.`,
+  },
+  generationUnsafeOutput: {
+    code: "@generation/unsafe-output-error",
+    message: `Unsafe 'generation.outputDir' in ${OPTIONS_FILE_NAME}.`,
+  },
   configurationFileNotFound: {
     code: "@config/file-not-found-error",
     message: `${OPTIONS_FILE_NAME} not found. Please run ${PROJECT_KEBAB_CASE_NAME} -i first to create it.`,
