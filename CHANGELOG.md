@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.3.4 (Unreleased)
+## 3.3.1 (Unreleased)
 
 - Warn when legacy `default`, `codeOnly`, `fileOnly`, or `Parser_A` parser selection will be removed in v4, with migration links and existing warning suppression; preserve v3 matching behavior.
 - Validate generation paths before removing output, rejecting missing input and destructive destinations, including path aliases, with clear errors and a nonzero CLI exit status.
