@@ -140,6 +140,47 @@ function expectNoGenerationSuccess(result) {
   return output;
 }
 
+function expectStableOutputRoots() {
+  for (const { name, outputDir, parser = "startWithMAndUnderscore", marker = "m_", transformation = {}, generatedFolder = "Ox0" } of [
+    { name: "marked-output", outputDir: "m_output" },
+    { name: "marked-output-ancestor", outputDir: null },
+    { name: "legacy-output", outputDir: "l_output", parser: "default", marker: "l_" },
+    { name: "marked-generated-parent", outputDir: "m_output", transformation: { static: [{ from: "m_folder", to: "m_generated" }] }, generatedFolder: "m_generated" },
+  ]) {
+    const project = fixture(name);
+    project.options.generation.outputDir = outputDir ?? path.join(project.directory, "m_parent", "release");
+    project.options.parser.name = parser;
+    project.options.transformation = transformation;
+    const output = path.resolve(project.directory, project.options.generation.outputDir);
+    assert.ok(insideTemporary(output), "Output-root fixture escapes the owned temporary directory");
+    fs.mkdirSync(output, { recursive: true });
+    fs.writeFileSync(path.join(output, "previous.txt"), "previous output");
+    const reference = `./${marker}folder/${marker}child/${marker}value.cjs`;
+    writeSourceFiles(project, new Map([
+      ["app.cjs", `console.log(require("${reference}"));\n`],
+      [`${marker}folder/${marker}child/${marker}value.cjs`, `const ${marker}value = 5; module.exports = ${marker}value;\n`],
+    ]));
+    const configuration = JSON.stringify(project.options);
+    fs.writeFileSync(path.join(project.directory, ".codefendrc.json"), configuration);
+    const snapshot = sourceSnapshot(project);
+    const previousFiles = relativeFiles(project.directory);
+    const checkedProject = run(project, "--check");
+    assert.equal(checkedProject.status, 0, checkedProject.stdout + checkedProject.stderr);
+    assert.deepEqual(relativeFiles(project.directory), previousFiles, "--check changed the marked output fixture");
+    assert.equal(fs.readFileSync(path.join(output, "previous.txt"), "utf8"), "previous output");
+
+    const generated = run(project, "--obfuscate");
+    assert.equal(generated.status, 0, generated.stdout + generated.stderr);
+    const generatedApp = fs.readFileSync(path.join(output, "app.cjs"), "utf8");
+    const generatedReference = generatedApp.match(/require\("([^"]+)"\)/)?.[1];
+    assert.ok(generatedReference && generatedReference !== reference, "Nested source names were not renamed");
+    assert.equal(generatedReference.split("/")[1], generatedFolder, "Output-only names consumed a mapping or a generated parent was renamed again");
+    assert.deepEqual(relativeFiles(output), ["app.cjs", generatedReference.slice(2)].sort(), "Generated paths differ from their source references");
+    expectPrintsFive(path.join(output, "app.cjs"));
+    expectSourcePreserved(project, snapshot, configuration);
+  }
+}
+
 function expectContentBehavior() {
   // These assets contain m_total, so byte equality detects accidental token replacement.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD3RFWHRDb21tZW50AG1fdG90YWwcMtiMAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64");
@@ -397,8 +438,9 @@ for (const [operation, method] of [["read", "readFileSync"], ["write", "writeFil
     expectRejected(project, "--obfuscate", "@generation/unsafe-output-error");
   }
 
+  expectStableOutputRoots();
   const filesystemChecks = checked;
-  assert.equal(filesystemChecks, process.platform === "win32" ? 29 : 28, "Filesystem CLI coverage changed");
+  assert.equal(filesystemChecks, process.platform === "win32" ? 37 : 36, "Filesystem CLI coverage changed");
   for (const name of ["default", "codeOnly", "fileOnly", "Parser_A"]) {
     expectParserBehavior({
       name,
@@ -436,7 +478,7 @@ for (const [operation, method] of [["read", "readFileSync"], ["write", "writeFil
   expectContentBehavior();
   const contentChecks = checked - filesystemChecks - parserChecks;
   assert.equal(contentChecks, 21, "Binary extension and encoding CLI coverage changed");
-  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, bounded output exclusion, parser warnings, legacy matching, binary preservation, strict UTF-8 handling, failure reporting, source preservation, and generated execution passed" }));
+  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, stable output roots, bounded output exclusion, parser warnings, legacy matching, binary preservation, strict UTF-8 handling, failure reporting, source preservation, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");
   fs.rmSync(temporary, { recursive: true, force: true });
