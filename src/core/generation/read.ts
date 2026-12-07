@@ -5,7 +5,7 @@ import { classifyFileContent, IGenerationFileContent } from "./content.js";
 
 export function readFileContent(filePath: string): IGenerationFileContent | null {
   try {
-    return classifyFileContent(fs.readFileSync(filePath));
+    return classifyFileContent(filePath, fs.readFileSync(filePath));
   } catch (error) {
     console.error(error);
     return null;

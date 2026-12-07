@@ -1,6 +1,6 @@
 import { TextDecoder } from "node:util";
 
-import { isRecognizedBinary } from "./binary.js";
+import { hasBinaryExtension } from "./binary.js";
 
 export type IGenerationFileContent =
   { kind: "text"; text: string } | { kind: "binary" } | { kind: "unsupported"; reason: string };
@@ -9,7 +9,8 @@ function hasByteOrderMark(bytes: Buffer, mark: Buffer): boolean {
   return bytes.subarray(0, mark.length).equals(mark);
 }
 
-export function classifyFileContent(bytes: Buffer): IGenerationFileContent {
+export function classifyFileContent(filePath: string, bytes: Buffer): IGenerationFileContent {
+  if (hasBinaryExtension(filePath)) return { kind: "binary" };
   // Check the longer marks first: UTF-32LE begins with the UTF-16LE mark.
   if (
     hasByteOrderMark(bytes, Buffer.from([0xff, 0xfe, 0x00, 0x00])) ||
@@ -20,10 +21,8 @@ export function classifyFileContent(bytes: Buffer): IGenerationFileContent {
   if (hasByteOrderMark(bytes, Buffer.from([0xff, 0xfe])) || hasByteOrderMark(bytes, Buffer.from([0xfe, 0xff]))) {
     return { kind: "unsupported", reason: "UTF-16 text is not supported" };
   }
-  if (isRecognizedBinary(bytes)) return { kind: "binary" };
-
   if (bytes.some((byte) => (byte < 0x20 && (byte < 0x09 || byte > 0x0d)) || byte === 0x7f)) {
-    return { kind: "unsupported", reason: "unrecognized content contains control bytes" };
+    return { kind: "unsupported", reason: "text contains unsupported control bytes" };
   }
 
   try {
@@ -31,6 +30,6 @@ export function classifyFileContent(bytes: Buffer): IGenerationFileContent {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     return { kind: "text", text };
   } catch {
-    return { kind: "unsupported", reason: "unrecognized content is not valid UTF-8" };
+    return { kind: "unsupported", reason: "text is not valid UTF-8" };
   }
 }

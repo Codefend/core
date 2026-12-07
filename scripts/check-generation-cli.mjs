@@ -141,33 +141,47 @@ function expectNoGenerationSuccess(result) {
 }
 
 function expectContentBehavior() {
-  // A genuine 1x1 RGBA PNG with a tEXt chunk, a stored ZIP, and a minimal TrueType font.
-  // All three contain m_total, so byte equality also detects accidental token replacement.
+  // These assets contain m_total, so byte equality detects accidental token replacement.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAD3RFWHRDb21tZW50AG1fdG90YWwcMtiMAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "base64");
   const zip = Buffer.from("UEsDBBQAAAAAAAAAAAB/B1X0CAAAAAgAAAALAAAAZml4dHVyZS50eHRtX3RvdGFsClBLAQIUABQAAAAAAAAAAAB/B1X0CAAAAAgAAAALAAAAAAAAAAAAAAAAAAAAAABmaXh0dXJlLnR4dFBLBQYAAAAAAQABADkAAAAxAAAAAAA=", "base64");
   const font = Buffer.from("AAEAAAAKAIAAAwAgT1MvMlO+Ut8AAAJYAAAATmNtYXAADAAmAAAArAAAACRnbHlmAAAAAAAAANAAAAAMaGVhZF8WQOUAAADcAAAANmhoZWEDIgEuAAABFAAAACRobXR4AfQAAAAAATgAAAAEbG9jYQAAAAYAAAE8AAAABG1heHAAAgABAAABQAAAACBuYW1lpQFdJwAAAWAAAAD4cG9zdP+fADIAAAKoAAAAIAAAAAEAAwABAAAADAAEABgAAAACAAIAAAAA//8AAP//AAEAAAAAAAAAAAAAAAAAAAABAAAAAQAA7Ga4o18PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAACAAAAAAAAAAEAAAMg/zgAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAfQAAAAAAAYAAQAAAAEAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAYATgABAAAAAAABABAAAAADAAEECQABACAAEAADAAEECQACAA4AMAADAAEECQADAB4APgADAAEECQAEADAAXAADAAEECQAGAB4AjENvZGVmZW5kIG1fdG90YWwAQwBvAGQAZQBmAGUAbgBkACAAbQBfAHQAbwB0AGEAbABSAGUAZwB1AGwAYQByAEMAbwBkAGUAZgBlAG4AZABGAGkAeAB0AHUAcgBlAEMAbwBkAGUAZgBlAG4AZAAgAG0AXwB0AG8AdABhAGwAIABSAGUAZwB1AGwAYQByAEMAbwBkAGUAZgBlAG4AZABGAGkAeAB0AHUAcgBlAAAB9AGQAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE5PTkUAQP////8DIP84AAADIADIAAAAAwAAAAAAAP+cADIAAAAAAAAAAAAAAAAAAAAAAAAAAA==", "base64");
+  const utf16le = Buffer.from(original, "utf16le");
+  const utf16be = Buffer.from(utf16le).swap16();
+  const utf32le = Buffer.from([...Buffer.from(original)].flatMap((byte) => [byte, 0, 0, 0]));
+  const utf32be = Buffer.from([...Buffer.from(original)].flatMap((byte) => [0, 0, 0, byte]));
+  const opaque = Buffer.concat([Buffer.from([0x80, 0x81, 0xfe, 0xff]), Buffer.from("m_total")]);
   const textFiles = new Map([
     ["app.cjs", original],
     ["unicode.cjs", "\uFEFFconst m_total = 2 + 3; // caf\u00e9 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u6f22\u5b57 \ud83d\ude00 \uFFFD\r\nconsole.log(m_total);\r\n"],
     ["extensionless", original],
-    ["source.png", original],
     ["source.unfamiliar", original],
-    ["archive-like-comment.cjs", "/*" + " ".repeat(255) + "ustar m_total" + " ".repeat(260) + "*/\n"],
-    ["gif-like-comment.py", "GIF89a = 1; #!\nm_total = 2\nprint(m_total)\n"],
-    ["archive-like-expression.cjs", "BZh11AY&SY;\nconst m_total = 2;\nconsole.log(m_total);\n"],
+    ["header-like.py", "GIF89a = 1\nm_total = 2\nprint(m_total)\n"],
+    ["image.svg", '<svg><text>m_total</text></svg>\n'],
+    ["document.xml", '<root>m_total</root>\n'],
+    ["data.json", '{"value":"m_total"}\n'],
+    ["index.html", '<p>m_total</p>\n'],
+    ["style.css", '.m_total { color: red; }\n'],
+    ["source.map", '{"names":["m_total"]}\n'],
+    ["firmware.hex", 'm_total\n'],
+    ["key.pem", 'm_total\n'],
+    ["asset-reference.txt", 'assets/m_total.png\n'],
     ["notes.txt", "UTF-8: caf\u00e9 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u6f22\u5b57 \ud83d\ude00 \uFFFD\r\n"],
     ["whitespace.txt", "m_total\t\v\f\r\n"],
     ["empty.dat", ""],
+    ["source.dat", original],
   ]);
-  for (const prefix of ["fLaC", "OTTO", "icns", "wOFF", "wOF2", "ttcf", "OggS", "GIF87a", "GIF89a", ...Array.from({ length: 9 }, (_, index) => `BZh${index + 1}`), "RIFF"]) {
-    textFiles.set(`header-${prefix}.py`, `${prefix} = 1\nm_total = 2\nprint(m_total)\n`);
-  }
   const binaryFiles = new Map([
     ["assets/image.png", png],
     ["assets/archive.zip", zip],
     ["assets/font.ttf", font],
-    ["binary.js", png],
-    ["binary-extensionless", zip],
+    ["assets/uppercase.PNG", png],
+    ["assets/opaque.bin", opaque],
+    ["assets/m_total.png", png],
+    ["source.png", Buffer.from(original)],
+    ["assets/utf16.png", utf16le],
+    ["assets/utf16-bom.png", Buffer.concat([Buffer.from([0xff, 0xfe]), utf16le])],
+    ["assets/utf8-bom.png", Buffer.from("\uFEFF" + original)],
+    ["assets/invalid-utf8.png", opaque],
   ]);
   const mixed = fixture("content-mixed");
   writeSourceFiles(mixed, new Map([...textFiles, ...binaryFiles]));
@@ -184,23 +198,20 @@ function expectContentBehavior() {
   assert.equal(generatedMixed.status, 0, generatedMixed.stdout + generatedMixed.stderr);
   assert.ok((generatedMixed.stdout + generatedMixed.stderr).includes("Obfuscation completed."));
   const mixedOutput = path.join(mixed.directory, "release");
-  assert.deepEqual(relativeFiles(mixedOutput), [...textFiles.keys(), ...binaryFiles.keys()].sort());
   const generatedApp = fs.readFileSync(path.join(mixedOutput, "app.cjs"), "utf8");
   const identifier = generatedApp.match(/const ([A-Za-z_$][A-Za-z0-9_$]*) = 2 \+ 3;/)?.[1];
   assert.ok(identifier && identifier !== "m_total", "Marked UTF-8 source was not transformed");
+  const outputName = (file) => file.replaceAll("m_total", identifier);
+  assert.deepEqual(relativeFiles(mixedOutput), [...textFiles.keys(), ...binaryFiles.keys()].map(outputName).sort());
   for (const [file, contents] of textFiles) {
     assert.deepEqual(fs.readFileSync(path.join(mixedOutput, file)), Buffer.from(contents.replaceAll("m_total", identifier)), `${file}: UTF-8 bytes, BOM, or line endings changed unexpectedly`);
   }
   for (const [file, contents] of binaryFiles) {
-    assert.deepEqual(fs.readFileSync(path.join(mixedOutput, file)), contents, `${file}: binary asset changed`);
+    assert.deepEqual(fs.readFileSync(path.join(mixedOutput, outputName(file))), contents, `${file}: binary asset changed`);
   }
   for (const file of ["app.cjs", "unicode.cjs", "extensionless"]) expectPrintsFive(path.join(mixedOutput, file));
   expectSourcePreserved(mixed, mixedSnapshot, mixedConfiguration);
 
-  const utf16le = Buffer.from(original, "utf16le");
-  const utf16be = Buffer.from(utf16le).swap16();
-  const utf32le = Buffer.from([...Buffer.from(original)].flatMap((byte) => [byte, 0, 0, 0]));
-  const utf32be = Buffer.from([...Buffer.from(original)].flatMap((byte) => [0, 0, 0, byte]));
   const unsupported = [
     ["utf16le-bom.cjs", Buffer.concat([Buffer.from([0xff, 0xfe]), utf16le])],
     ["utf16be-bom.cjs", Buffer.concat([Buffer.from([0xfe, 0xff]), utf16be])],
@@ -211,10 +222,12 @@ function expectContentBehavior() {
     ["utf32le-no-bom.cjs", utf32le],
     ["utf32be-no-bom.cjs", utf32be],
     ["late-invalid-utf8.cjs", Buffer.concat([Buffer.from(original.repeat(2048)), Buffer.from([0xc3, 0x28])])],
-    ["unknown-opaque.bin", Buffer.concat([Buffer.from([0x80, 0x81, 0xfe, 0xff]), Buffer.from("m_total")])],
+    ["unknown-opaque.unknown", opaque],
     ["control-character.cjs", Buffer.from("const m_total = 5;\x01\n")],
     ["nul-character.cjs", Buffer.from("const m_total = 5;\0\n")],
     ["delete-character.cjs", Buffer.from("const m_total = 5;\x7f\n")],
+    ["binary.js", png],
+    ["binary-extensionless", zip],
   ];
   for (const [index, [file, contents]] of unsupported.entries()) {
     const project = fixture(`content-unsupported-${index}`);
@@ -245,7 +258,7 @@ function expectContentBehavior() {
     ["skip.cjs", unsupported[0][1]],
     ["nested/skip.cjs", unsupported[1][1]],
     ["nested/kept.txt", "ordinary nested source\n"],
-    ["vendor/opaque.bin", unsupported[9][1]],
+    ["vendor/opaque.unknown", opaque],
     ["tokens.txt", "m_total m_kept\r\n"],
     ["image.png", png],
   ]));
@@ -422,7 +435,7 @@ for (const [operation, method] of [["read", "readFileSync"], ["write", "writeFil
   assert.equal(parserChecks, 20, "Parser CLI coverage changed");
   expectContentBehavior();
   const contentChecks = checked - filesystemChecks - parserChecks;
-  assert.equal(contentChecks, 19, "Binary and encoding CLI coverage changed");
+  assert.equal(contentChecks, 21, "Binary extension and encoding CLI coverage changed");
   console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, bounded output exclusion, parser warnings, legacy matching, binary preservation, strict UTF-8 handling, failure reporting, source preservation, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");

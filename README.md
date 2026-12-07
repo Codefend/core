@@ -70,7 +70,7 @@ npx codefend --check
 npx codefend --obfuscate
 ```
 
-The CLI transforms UTF-8 text, including files with a byte order mark, regardless of their extension. It copies recognized binary formats, such as PNG, JPEG, PDF, ZIP, and common fonts, without changing their contents. Unsupported encodings and unrecognized binary content stop generation with an error; convert source text to UTF-8, or exclude the file with `generation.ignore` and copy it separately.
+The CLI copies files with common binary extensions, such as `.png`, `.jpg`, `.pdf`, `.zip`, `.woff`, and `.bin`, unchanged. Extension matching ignores case. Other files, including custom extensions and files without an extension, must be UTF-8 text. SVG, JSON, XML, HTML, and CSS remain text. Give assets the correct extension, or exclude them with `generation.ignore` and copy them separately.
 
 Build and test the generated copy before distribution; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
 
