@@ -11,6 +11,12 @@ const parent = fs.realpathSync.native(process.env.CODEFEND_TEST_TMPDIR ?? os.tmp
 const temporary = fs.mkdtempSync(path.join(parent, "codefend-generation-cli-"));
 const traversalGuard = path.join(temporary, "traversal-guard.cjs");
 const original = "const m_total = 2 + 3; console.log(m_total);\n";
+const legacyOriginal = 'const data={"lib-value":5}; function l_read(){return data["lib-value"];} console.log(l_read());\n';
+const parserWarning = "@parser/deprecated-default-parser-warning";
+const migrationGuides = [
+  "https://codefend.github.io/docs/advanced-usage/parser/presets",
+  "https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration",
+];
 let checked = 0;
 
 function insideTemporary(directory) {
@@ -53,6 +59,59 @@ function relativeFiles(directory, root = directory) {
     const file = path.join(directory, entry.name);
     return entry.isDirectory() ? relativeFiles(file, root) : [path.relative(root, file).split(path.sep).join("/")];
   }).sort();
+}
+
+function expectPrintsFive(file) {
+  const result = spawnSync(process.execPath, [file], { encoding: "utf8", timeout: 15000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.stdout.trim(), "5");
+}
+
+function expectParserBehavior({ name, parser, ignoredWarnings = [], warns = true, matches, source = legacyOriginal }) {
+  const project = fixture(`parser-${name}`);
+  if (parser === undefined) delete project.options.parser;
+  else project.options.parser = parser;
+  project.options.debug.ignoredWarnings = ignoredWarnings;
+  const configurationFile = path.join(project.directory, ".codefendrc.json");
+  const sourceFile = path.join(project.directory, "source/app.cjs");
+  const outputDirectory = path.join(project.directory, "release");
+  const configuration = JSON.stringify(project.options);
+  fs.writeFileSync(configurationFile, configuration);
+  fs.writeFileSync(sourceFile, source);
+  expectPrintsFive(sourceFile);
+  const originalFiles = relativeFiles(project.directory);
+
+  for (const argument of ["--check", "--obfuscate"]) {
+    const result = run(project, argument);
+    const output = result.stdout + result.stderr;
+    assert.equal(result.status, 0, `${name} ${argument}: ${output}`);
+    assert.equal(output.split(parserWarning).length - 1, warns ? 1 : 0, `${name} ${argument}: unexpected parser warning count\n${output}`);
+    assert.ok(output.includes(`Check completed. 0 error(s)  ${warns ? 1 : 0} warning(s)`), output);
+    for (const guide of migrationGuides) {
+      assert.equal(output.includes(guide), warns, `${name} ${argument}: expected complete migration URL visibility: ${guide}\n${output}`);
+      if (warns) {
+        const line = output.split(/\r?\n/).find((value) => value.includes(guide));
+        assert.ok(!line.includes("│"), "Migration URLs must remain outside the fixed-width warning table");
+      }
+    }
+    if (warns) assert.ok(output.includes(`Parser '${parser?.name || "default"}'`), output);
+    assert.equal(fs.readFileSync(sourceFile, "utf8"), source, `${name} ${argument}: original source changed`);
+    assert.equal(fs.readFileSync(configurationFile, "utf8"), configuration, `${name} ${argument}: configuration changed`);
+
+    if (argument === "--check") {
+      assert.deepEqual(relativeFiles(project.directory), originalFiles, "--check must not create or remove files");
+      assert.equal(fs.readFileSync(path.join(outputDirectory, "previous.txt"), "utf8"), "previous output", "--check changed existing output");
+    } else {
+      assert.deepEqual(relativeFiles(outputDirectory), ["app.cjs"]);
+      const generatedFile = path.join(outputDirectory, "app.cjs");
+      const generated = fs.readFileSync(generatedFile, "utf8");
+      for (const [word, transformed] of matches) {
+        assert.equal(generated.includes(word), !transformed, `${name}: unexpected matching behavior for ${word}\n${generated}`);
+      }
+      expectPrintsFive(generatedFile);
+    }
+  }
 }
 
 try {
@@ -148,7 +207,44 @@ fs.readdirSync = function (...args) {
     fs.writeFileSync(path.join(project.directory, ".codefendrc.json"), JSON.stringify(project.options));
     expectRejected(project, "--obfuscate", "@generation/unsafe-output-error");
   }
-  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, result: "CLI path validation, bounded output exclusion, source preservation, and generated execution passed" }));
+
+  const filesystemChecks = checked;
+  assert.equal(filesystemChecks, process.platform === "win32" ? 29 : 28, "Filesystem CLI coverage changed");
+  for (const name of ["default", "codeOnly", "fileOnly", "Parser_A"]) {
+    expectParserBehavior({
+      name,
+      parser: { name },
+      matches: [["l_read", name !== "fileOnly"], ["lib-value", name !== "codeOnly"]],
+    });
+  }
+  for (const [name, parser] of [["omitted-parser", undefined], ["omitted-name", {}]]) {
+    expectParserBehavior({ name, parser, matches: [["l_read", true], ["lib-value", true]] });
+  }
+  expectParserBehavior({
+    name: "m-prefix",
+    parser: { name: "startWithMAndUnderscore" },
+    warns: false,
+    source: legacyOriginal.replaceAll("l_read", "m_read"),
+    matches: [["m_read", true], ["lib-value", false]],
+  });
+  expectParserBehavior({
+    name: "custom",
+    parser: { name: "custom", regexList: [{ name: "owned", value: "\\bl_read\\b" }] },
+    warns: false,
+    matches: [["l_read", true], ["lib-value", false]],
+  });
+  for (const [name, ignoredWarnings] of [["ignored-code", [parserWarning]], ["ignored-all", "all"]]) {
+    expectParserBehavior({
+      name,
+      parser: { name: "default" },
+      ignoredWarnings,
+      warns: false,
+      matches: [["l_read", true], ["lib-value", true]],
+    });
+  }
+  const parserChecks = checked - filesystemChecks;
+  assert.equal(parserChecks, 20, "Parser CLI coverage changed");
+  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, result: "CLI path validation, bounded output exclusion, parser warnings, legacy matching, source preservation, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");
   fs.rmSync(temporary, { recursive: true, force: true });

@@ -1,6 +1,11 @@
 import Table from "cli-table3";
 
-import { CHECK_MAX_TABLE_COLUMN_WIDTH, OPTIONS_FILE_NAME } from "../../core/utils/constants.js";
+import {
+  CHECK_MAX_TABLE_COLUMN_WIDTH,
+  CODEFEND_CHECK_WARNING,
+  OPTIONS_FILE_NAME,
+  PARSER_MIGRATION_GUIDES,
+} from "../../core/utils/constants.js";
 import { ICheckResults } from "../../models/ICheck.js";
 import { IOptions } from "../../models/options.js";
 
@@ -62,8 +67,14 @@ export function printCheckResults(checkResults: ICheckResults, options: IOptions
   if (checkResults.errors.length > 0) console.warn(errorTable.toString());
   if (!hasIgnoredAllWarnings && checkResults.warnings.length > 0) {
     console.warn(warningTable.toString());
+    if (checkResults.warnings.some((warning) => warning.code === CODEFEND_CHECK_WARNING.deprecatedDefaultParser.code)) {
+      // Keep URLs outside the fixed-width table so they remain complete and copyable.
+      console.warn(
+        `Naming guide: ${PARSER_MIGRATION_GUIDES.naming}\nAI migration prompt: ${PARSER_MIGRATION_GUIDES.ai}`,
+      );
+    }
     console.warn(
-      `To turn off this warning, add 'N/A' to the 'ignoredWarnings' list or set 'ignoredWarnings':'all' in your ${OPTIONS_FILE_NAME}.\nFor more information, visit this link: https://codefend.github.io/docs/references/configuration#debug.`,
+      `To hide a warning, add its code from the 'Warning Code' column to debug.ignoredWarnings, or set debug.ignoredWarnings to 'all' in ${OPTIONS_FILE_NAME}.\nFor more information, visit: https://codefend.github.io/docs/references/configuration#debug.`,
     );
   }
 }
