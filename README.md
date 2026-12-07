@@ -70,7 +70,9 @@ npx codefend --check
 npx codefend --obfuscate
 ```
 
-Build and test the generated copy before distribution. Keep binary assets outside the processed source tree; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
+The CLI copies files with common binary extensions, such as `.png`, `.jpg`, `.pdf`, `.zip`, `.woff`, and `.bin`, unchanged. Extension matching ignores case. Other files, including custom extensions and files without an extension, must be UTF-8 text. SVG, JSON, XML, HTML, and CSS remain text. Give assets the correct extension, or exclude them with `generation.ignore` and copy them separately.
+
+Build and test the generated copy before distribution; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
 
 For projects without an npm setup, you can install the CLI globally with `npm install --global codefend` and use `codefend` in place of `npx codefend` above.
 
