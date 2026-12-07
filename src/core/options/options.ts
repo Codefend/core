@@ -50,7 +50,7 @@ export function buildDefaultOptions(projectName?: string): IOptions {
       ignoredWarnings: [],
     },
     parser: {
-      name: DEFAULT_PARSER_NAME,
+      name: PARSER_NAMES.startWithMAndUnderscore,
     },
     __meta: {
       projectName: projectName ?? DEFAULT_PROJECT_NAME,
