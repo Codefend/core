@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.4.0
+## 3.4.0 (Unreleased)
 
 - Keep the configured output directory and its parent path unchanged while renaming source files and folders inside it.
 - Copy files with common binary extensions unchanged, validate other files as UTF-8 text while preserving its byte order mark, and stop with a clear error for unsupported text.
