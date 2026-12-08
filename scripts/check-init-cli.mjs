@@ -116,5 +116,5 @@ fs.readdirSync = function (...args) {
   console.log(JSON.stringify({ node: process.version, platform: process.platform, initChecks, result: "CLI initialization defaults, source preservation, m_ matching, unrelated names, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");
-  fs.rmSync(temporary, { recursive: true, force: true });
+  fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
 }
