@@ -481,5 +481,5 @@ for (const [operation, method] of [["read", "readFileSync"], ["write", "writeFil
   console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, stable output roots, bounded output exclusion, parser warnings, legacy matching, binary preservation, strict UTF-8 handling, failure reporting, source preservation, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");
-  fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+  fs.rmSync(temporary, { recursive: true, force: true });
 }
