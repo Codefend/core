@@ -61,7 +61,7 @@ npm install --save-dev codefend
 npx codefend --init
 ```
 
-In `.codefendrc.json`, set `parser.name` to `startWithMAndUnderscore` to select `m_` names. Point `generation.inputDir` at the text sources you want to process and `generation.outputDir` at a dedicated generated directory. The [configuration guide](https://codefend.github.io/docs/basic-usage/generating-configuration) provides a complete example.
+From v3.4.0, `--init` selects `startWithMAndUnderscore` for `m_` names. With v3.3.x, select it yourself in `.codefendrc.json`. Point `generation.inputDir` at your source and `generation.outputDir` at a dedicated generated directory. The [configuration guide](https://codefend.github.io/docs/basic-usage/generating-configuration) provides a complete example.
 
 Mark your internal names with `m_`, as shown in [Basic Usage](#basic-usage), then check the configuration and generate the output:
 

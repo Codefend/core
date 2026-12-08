@@ -48,8 +48,17 @@ describe("Parser", () => {
     });
   });
 
-  it("keeps the default selection unchanged", () => {
-    expect(buildDefaultOptions().parser?.name).toBe("default");
+  it("selects marked names in newly generated configuration", () => {
+    const options = buildDefaultOptions();
+    const parserOptions = buildParserOptions(options.parser).data!;
+
+    expect(options.parser?.name).toBe("startWithMAndUnderscore");
+    expect(
+      parse({ code: "m_total l_total external_value LED_BUILTIN pkg-widget", parserOptions }).map((word) => word.value),
+    ).toEqual(["m_total"]);
+  });
+
+  it("keeps the omitted parser selection unchanged", () => {
     expect(buildParserOptions().data).toEqual(buildParserOptions({ name: "default" }).data);
   });
 

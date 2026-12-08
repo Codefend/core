@@ -154,10 +154,10 @@ describe("Obfuscate", () => {
 
   describe("main-regex", () => {
     const code = "const l_var = 0;";
-    it("with default options", () => {
+    it("with the legacy default parser", () => {
       const options = buildDefaultOptions();
       const transformationOptions = buildTransformationOptions(options.transformation);
-      const parserOptions = buildParserOptions(options.parser).data!;
+      const parserOptions = buildParserOptions({ name: "default" }).data!;
       const runtimeOptions = buildRuntimeOptions();
       const output = obfuscate(code, transformationOptions, parserOptions, runtimeOptions);
       expect(output).toEqual("const Ox0 = 0;");
@@ -166,10 +166,10 @@ describe("Obfuscate", () => {
 
   describe("predefined-ignored", () => {
     const code = `import * from "./lib-file";const l_var = 0;const l_predefined_and_ignored = 0;`;
-    it("with default options", () => {
+    it("with the legacy default parser", () => {
       const options = buildDefaultOptions();
       const transformationOptions = buildTransformationOptions(options.transformation);
-      const parserOptions = buildParserOptions(options.parser).data!;
+      const parserOptions = buildParserOptions({ name: "default" }).data!;
 
       transformationOptions.ignore = ["l_predefined_and_ignored"];
       transformationOptions.static = [
@@ -185,7 +185,7 @@ describe("Obfuscate", () => {
   });
 
   describe("override options", () => {
-    const code = "const l_var = 0;";
+    const code = "const m_value = 0;";
     const defaultOptions = buildDefaultOptions();
     const transformationOptions = buildTransformationOptions(defaultOptions.transformation);
     transformationOptions.prefix = "Zx";
