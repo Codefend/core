@@ -114,6 +114,60 @@ describe("Generation copying", () => {
     expect(fs.readFileSync(path.join(source, "m_folder/m_file.txt"), "utf8")).toBe("m_folder m_file");
   });
 
+  it.each([
+    ["startWithMAndUnderscore", "m_output", "m_folder", "m_file"],
+    ["default", "l_output", "l_folder", "l_file"],
+  ] as const)("preserves the configured output root with the %s parser", (name, outputName, folder, file) => {
+    fs.mkdirSync(path.join(source, folder));
+    fs.writeFileSync(path.join(source, folder, `${file}.txt`), "source contents");
+    const output = path.join(source, outputName);
+    const parser = buildParserOptions({ name });
+    const runtime = buildRuntimeOptions();
+
+    copyFolder(source, output, [], buildTransformationOptions(), parser.data!, runtime);
+
+    expect(fs.readdirSync(output).sort()).toEqual(["Ox0", "app.cjs"]);
+    expect(fs.readFileSync(path.join(output, "Ox0/Ox1.txt"), "utf8")).toBe("source contents");
+    expect(runtime.map).not.toHaveProperty(outputName);
+    expect(fs.readFileSync(path.join(source, folder, `${file}.txt`), "utf8")).toBe("source contents");
+  });
+
+  it("preserves marked ancestor directories in an absolute output path", () => {
+    const ancestor = path.join(temporary, "m_parent");
+    fs.mkdirSync(ancestor);
+    const output = path.join(ancestor, "release");
+    const parser = buildParserOptions({ name: "startWithMAndUnderscore" });
+    const runtime = buildRuntimeOptions();
+
+    copyFolder(source, output, [], buildTransformationOptions(), parser.data!, runtime);
+
+    expect(fs.readFileSync(path.join(output, "app.cjs"), "utf8")).toBe(
+      fs.readFileSync(path.join(source, "app.cjs"), "utf8"),
+    );
+    expect(fs.readdirSync(ancestor)).toEqual(["release"]);
+    expect(runtime.map).not.toHaveProperty("m_parent");
+  });
+
+  it("does not transform generated parent names again when they match the parser", () => {
+    fs.mkdirSync(path.join(source, "m_folder/m_child"), { recursive: true });
+    fs.writeFileSync(path.join(source, "m_folder/m_child/m_file.txt"), "source contents");
+    const output = path.join(temporary, "release");
+    const parser = buildParserOptions({ name: "startWithMAndUnderscore" });
+    const runtime = buildRuntimeOptions();
+
+    copyFolder(
+      source,
+      output,
+      [],
+      buildTransformationOptions({ static: [{ from: "m_folder", to: "m_generated" }] }),
+      parser.data!,
+      runtime,
+    );
+
+    expect(fs.readFileSync(path.join(output, "m_generated/Ox0/Ox1.txt"), "utf8")).toBe("source contents");
+    expect(Object.keys(runtime.map).sort()).toEqual(["m_child", "m_file", "m_folder"]);
+  });
+
   it("skips aliases to the output and any of its descendants", ({ skip }) => {
     const output = path.join(source, "release");
     fs.mkdirSync(path.join(output, "child"), { recursive: true });

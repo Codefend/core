@@ -26,7 +26,7 @@ export function copyFolder(
 
       const isFile = fs.lstatSync(source).isFile();
       const destination = path.join(
-        obfuscate(destinationDirectory, transformationOptions, parserOptions, runtimeOptions),
+        destinationDirectory,
         obfuscate(element, transformationOptions, parserOptions, runtimeOptions),
       );
       if (isFile) {
