@@ -184,6 +184,10 @@ Please refer to the [configuration](https://codefend.github.io/docs/references/c
 
 Please refer to the [migration guide](https://codefend.github.io/docs/migrations/codefend-v3) section of the docs.
 
+## Changelog
+
+See the [changelog](https://codefend.github.io/docs/changelog/core).
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
