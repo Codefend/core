@@ -6,11 +6,7 @@ import { writeFile } from "../../core/generation/write.js";
 import { validateGenerationPaths } from "../../core/generation/path-validation.js";
 import { copyFolder } from "../../core/generation/copy.js";
 import { removeFolder } from "../../core/generation/remove.js";
-import {
-  CODEFEND_CHECK_ERROR,
-  getFileReadErrorMessage,
-  getUnsupportedFileContentErrorMessage,
-} from "../../core/utils/constants.js";
+import { CODEFEND_CHECK_ERROR, getFileReadErrorMessage } from "../../core/utils/constants.js";
 import { IOptions } from "../../models/options.js";
 
 vi.mock("../../core/generation/copy.js", () => ({ copyFolder: vi.fn() }));
@@ -84,15 +80,43 @@ describe("Obfuscate command", () => {
     expect(console.warn).toHaveBeenCalledWith("Obfuscated 1 file(s)\n");
   });
 
-  it("stops on unsupported content before writing it or processing later files", () => {
-    const reason = "UTF-16 text is not supported";
-    vi.mocked(readFileContent).mockReturnValue({ kind: "unsupported", reason });
+  it("warns for each unsupported file and continues transforming later source", () => {
+    const binaryFile = "output/image.png";
+    const sourceFile = "output/source.txt";
+    vi.mocked(getAllFileNamesInDir).mockReturnValue([firstFile, secondFile, binaryFile, sourceFile]);
+    vi.mocked(readFileContent)
+      .mockReturnValueOnce({ kind: "unsupported", reason: "UTF-16 text is not supported" })
+      .mockReturnValueOnce({ kind: "unsupported", reason: "text is not valid UTF-8" })
+      .mockReturnValueOnce({ kind: "binary" })
+      .mockReturnValueOnce({ kind: "text", text: "const l_total = 5;" });
 
-    expect(() => obfuscateCommand(options)).toThrow(getUnsupportedFileContentErrorMessage(firstFile, reason));
+    obfuscateCommand(options);
 
-    expect(readFileContent).toHaveBeenCalledTimes(1);
+    expect(readFileContent).toHaveBeenCalledTimes(4);
+    expect(writeFile).toHaveBeenCalledExactlyOnceWith(sourceFile, "const Ox0 = 5;");
+    expect(console.warn).toHaveBeenCalledWith(
+      "warning: copied 'output/first.txt' unchanged without obfuscation: UTF-16 text is not supported.",
+    );
+    expect(console.warn).toHaveBeenCalledWith(
+      "warning: copied 'output/second.txt' unchanged without obfuscation: text is not valid UTF-8.",
+    );
+    expect(console.warn).toHaveBeenCalledWith("Obfuscated 1 file(s)\n");
+    expect(console.warn).toHaveBeenCalledWith("Copied 1 binary file(s) unchanged.");
+    expect(console.warn).toHaveBeenCalledWith("Copied 2 unsupported file(s) unchanged without obfuscation.");
+    expect(console.warn).toHaveBeenCalledWith("Obfuscation completed.");
+  });
+
+  it("reports zero obfuscated files when every file is copied unchanged", () => {
+    vi.mocked(readFileContent).mockReturnValue({
+      kind: "unsupported",
+      reason: "text contains unsupported control bytes",
+    });
+
+    obfuscateCommand(options);
+
     expect(writeFile).not.toHaveBeenCalled();
-    expect(console.warn).not.toHaveBeenCalledWith("Obfuscation completed.");
-    expect(console.warn).not.toHaveBeenCalledWith("Obfuscated 2 file(s)\n");
+    expect(console.warn).toHaveBeenCalledWith("Obfuscated 0 file(s)\n");
+    expect(console.warn).toHaveBeenCalledWith("Copied 2 unsupported file(s) unchanged without obfuscation.");
+    expect(console.warn).toHaveBeenCalledWith("Obfuscation completed.");
   });
 });
