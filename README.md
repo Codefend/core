@@ -35,9 +35,7 @@ Obfuscation makes names less descriptive; it does not encrypt code or protect em
 
 Starting with **v3.3.0**, **`m_` is the recommended prefix** for words in source code and for file and folder names you want Codefend to obfuscate. The CLI can rename matching files and folders in the generated project.
 
-The `startWithMAndUnderscore` preset selects `m_` followed by an ASCII letter and then letters or digits, such as `m_total` or `m_retryCount`. Additional underscores, as in `m_total_amount`, are not selected. Mark names whose references you control and update their references together.
-
-**The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** When using a plugin, keep file and folder names unchanged and use `m_` only for names inside file contents. Changing path text without renaming the corresponding files can break imports and asset references.
+**The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** Keep file and folder names unchanged when using a plugin.
 
 The guides below explain how to adopt the convention in your project.
 
@@ -46,9 +44,7 @@ The guides below explain how to adopt the convention in your project.
 
 ### Migrate an existing project with AI
 
-The [AI migration guide](https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration) includes a **copyable prompt** to help your coding assistant adopt Codefend's naming conventions. It covers renaming internal variables, functions, and classes, updating references, preserving external interfaces, and testing the generated output.
-
-Visit the [docs](https://codefend.github.io/docs/) for instructions, examples, and advanced settings.
+Use the **copyable prompt** in the [AI migration guide](https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration) to help your coding assistant adopt the naming convention.
 
 ## Installation
 
@@ -70,9 +66,7 @@ npx codefend --check
 npx codefend --obfuscate
 ```
 
-The CLI copies files with common binary extensions, such as `.png`, `.jpg`, `.pdf`, `.zip`, `.woff`, and `.bin`, unchanged. Extension matching ignores case. Other files, including custom extensions and files without an extension, are obfuscated as UTF-8 text. Files with unsupported encodings or control bytes are copied unchanged, with a warning for each file explaining why it was not obfuscated. Generation continues. File and folder names can still be renamed; references inside these copied files stay unchanged.
-
-Build and test the generated copy before distribution; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
+Build and test the generated copy before distribution. See the [file handling and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment#cli-generate-source-before-your-build) for details.
 
 For projects without an npm setup, you can install the CLI globally with `npm install --global codefend` and use `codefend` in place of `npx codefend` above.
 
@@ -87,7 +81,7 @@ Add Codefend to an existing build using the plugin for your tool. Each guide inc
 | Rollup | [rollup-plugin-codefend](https://www.npmjs.com/package/rollup-plugin-codefend) | [Rollup guide](https://codefend.github.io/docs/examples/rollup) |
 | Webpack | [webpack-plugin-codefend](https://www.npmjs.com/package/webpack-plugin-codefend) | [Webpack guide](https://codefend.github.io/docs/examples/webpack) |
 
-Plugins transform file contents; keep file and folder names unchanged. Their options and build hooks differ, so follow the guide for your selected tool.
+Follow your plugin's guide for supported options and build behavior.
 
 ## Commands
 
