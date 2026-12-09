@@ -54,7 +54,6 @@
     }
   },
   "files": [
-    "CHANGELOG.md",
     "dist",
     "bin/**"
   ],
