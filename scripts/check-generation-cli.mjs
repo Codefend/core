@@ -224,8 +224,12 @@ function expectContentBehavior() {
     ["assets/utf8-bom.png", Buffer.from("\uFEFF" + original)],
     ["assets/invalid-utf8.png", opaque],
   ]);
+  const copiedFiles = new Map([
+    ["legacy/utf16.txt", Buffer.concat([Buffer.from([0xff, 0xfe]), utf16le])],
+    ["m_total/opaque.unknown", opaque],
+  ]);
   const mixed = fixture("content-mixed");
-  writeSourceFiles(mixed, new Map([...textFiles, ...binaryFiles]));
+  writeSourceFiles(mixed, new Map([...textFiles, ...binaryFiles, ...copiedFiles]));
   const mixedSnapshot = sourceSnapshot(mixed);
   const mixedConfiguration = fs.readFileSync(path.join(mixed.directory, ".codefendrc.json"), "utf8");
   const mixedFiles = relativeFiles(mixed.directory);
@@ -237,19 +241,31 @@ function expectContentBehavior() {
 
   const generatedMixed = run(mixed, "--obfuscate");
   assert.equal(generatedMixed.status, 0, generatedMixed.stdout + generatedMixed.stderr);
-  assert.ok((generatedMixed.stdout + generatedMixed.stderr).includes("Obfuscation completed."));
+  const mixedLog = generatedMixed.stdout + generatedMixed.stderr;
+  assert.ok(mixedLog.includes("Obfuscation completed."));
+  assert.ok(mixedLog.includes(`Obfuscated ${textFiles.size} file(s)`), mixedLog);
+  assert.ok(mixedLog.includes(`Copied ${binaryFiles.size} binary file(s) unchanged.`), mixedLog);
+  assert.ok(mixedLog.includes("Copied 2 unsupported file(s) unchanged without obfuscation."), mixedLog);
+  assert.equal((mixedLog.match(/^warning: copied /gm) ?? []).length, 2, mixedLog);
   const mixedOutput = path.join(mixed.directory, "release");
   const generatedApp = fs.readFileSync(path.join(mixedOutput, "app.cjs"), "utf8");
   const identifier = generatedApp.match(/const ([A-Za-z_$][A-Za-z0-9_$]*) = 2 \+ 3;/)?.[1];
   assert.ok(identifier && identifier !== "m_total", "Marked UTF-8 source was not transformed");
   const outputName = (file) => file.replaceAll("m_total", identifier);
-  assert.deepEqual(relativeFiles(mixedOutput), [...textFiles.keys(), ...binaryFiles.keys()].map(outputName).sort());
+  assert.deepEqual(relativeFiles(mixedOutput), [...textFiles.keys(), ...binaryFiles.keys(), ...copiedFiles.keys()].map(outputName).sort());
   for (const [file, contents] of textFiles) {
     assert.deepEqual(fs.readFileSync(path.join(mixedOutput, file)), Buffer.from(contents.replaceAll("m_total", identifier)), `${file}: UTF-8 bytes, BOM, or line endings changed unexpectedly`);
   }
   for (const [file, contents] of binaryFiles) {
     assert.deepEqual(fs.readFileSync(path.join(mixedOutput, outputName(file))), contents, `${file}: binary asset changed`);
   }
+  for (const [file, contents] of copiedFiles) {
+    const outputFile = path.join(mixedOutput, outputName(file));
+    assert.deepEqual(fs.readFileSync(outputFile), contents, `${file}: unsupported bytes changed`);
+    assert.ok(mixedLog.includes(`warning: copied 'release/${outputName(file)}' unchanged without obfuscation:`), mixedLog);
+  }
+  assert.match(mixedLog, /UTF-16 text is not supported/);
+  assert.match(mixedLog, /text is not valid UTF-8/);
   for (const file of ["app.cjs", "unicode.cjs", "extensionless"]) expectPrintsFive(path.join(mixedOutput, file));
   expectSourcePreserved(mixed, mixedSnapshot, mixedConfiguration);
 
@@ -272,7 +288,7 @@ function expectContentBehavior() {
   ];
   for (const [index, [file, contents]] of unsupported.entries()) {
     const project = fixture(`content-unsupported-${index}`);
-    writeSourceFiles(project, new Map([[file, contents]]));
+    writeSourceFiles(project, new Map([[file, contents], ["zz-after.cjs", original]]));
     const snapshot = sourceSnapshot(project);
     const configuration = fs.readFileSync(path.join(project.directory, ".codefendrc.json"), "utf8");
     if (index === 0) {
@@ -282,12 +298,23 @@ function expectContentBehavior() {
       assert.deepEqual(relativeFiles(project.directory), files);
       assert.equal(fs.readFileSync(path.join(project.directory, "release/previous.txt"), "utf8"), "previous output");
     }
-    const output = expectNoGenerationSuccess(run(project, "--obfuscate"));
-    assert.match(output, /unsupported file content/i, output);
-    assert.ok(output.includes(file), "Unsupported-content error omitted the file path\n" + output);
-    assert.match(output, /convert[^\r\n]*UTF-8/i, "Unsupported-content error omitted UTF-8 conversion guidance\n" + output);
+    const generated = run(project, "--obfuscate");
+    const output = generated.stdout + generated.stderr;
+    assert.equal(generated.status, 0, output);
+    assert.ok(output.includes("Obfuscation completed."), output);
     const generatedFile = path.join(project.directory, "release", file);
-    if (fs.existsSync(generatedFile)) assert.deepEqual(fs.readFileSync(generatedFile), contents, "Unsupported file bytes were rewritten before rejection");
+    const reason = index < 2 ? "UTF-16 text is not supported"
+      : index < 4 ? "UTF-32 text is not supported"
+      : index === 8 || index === 9 ? "text is not valid UTF-8"
+      : "text contains unsupported control bytes";
+    assert.ok(output.includes(`warning: copied 'release/${file}' unchanged without obfuscation: ${reason}.`), output);
+    assert.equal((output.match(/^warning: copied /gm) ?? []).length, 1, output);
+    assert.ok(output.includes("Obfuscated 2 file(s)"), output);
+    assert.ok(output.includes("Copied 1 unsupported file(s) unchanged without obfuscation."), output);
+    assert.deepEqual(fs.readFileSync(generatedFile), contents, "Unsupported file bytes were rewritten");
+    const laterSource = path.join(project.directory, "release/zz-after.cjs");
+    assert.ok(!fs.readFileSync(laterSource, "utf8").includes("m_total"), "Later source was not obfuscated");
+    expectPrintsFive(laterSource);
     expectSourcePreserved(project, snapshot, configuration);
   }
 
@@ -478,7 +505,7 @@ for (const [operation, method] of [["read", "readFileSync"], ["write", "writeFil
   expectContentBehavior();
   const contentChecks = checked - filesystemChecks - parserChecks;
   assert.equal(contentChecks, 21, "Binary extension and encoding CLI coverage changed");
-  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, stable output roots, bounded output exclusion, parser warnings, legacy matching, binary preservation, strict UTF-8 handling, failure reporting, source preservation, and generated execution passed" }));
+  console.log(JSON.stringify({ node: process.version, platform: process.platform, checks: checked, filesystemChecks, parserChecks, contentChecks, result: "CLI path validation, stable output roots, bounded output exclusion, parser warnings, legacy matching, binary preservation, unsupported-content copy warnings, failure reporting, source preservation, and generated execution passed" }));
 } finally {
   assert.ok(temporary.startsWith(parent + path.sep), "Cleanup escapes the allocated temporary parent");
   fs.rmSync(temporary, { recursive: true, force: true });

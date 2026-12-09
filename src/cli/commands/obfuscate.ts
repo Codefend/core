@@ -12,7 +12,7 @@ import {
 } from "../../core/options/options.js";
 import { obfuscate } from "../../core/process/obfuscate.js";
 import { buildRuntimeOptions } from "../../core/process/runtime.js";
-import { getFileReadErrorMessage, getUnsupportedFileContentErrorMessage } from "../../core/utils/constants.js";
+import { getFileReadErrorMessage, getUnsupportedFileContentWarningMessage } from "../../core/utils/constants.js";
 import { IOptions } from "../../models/options.js";
 import { printCheckResults } from "../output/checkResults.js";
 
@@ -55,6 +55,7 @@ export function obfuscateCommand(options: IOptions | null): void {
   const fileNames = getAllFileNamesInDir(generationOptions.outputDir);
   let textFiles = 0;
   let binaryFiles = 0;
+  let unsupportedFiles = 0;
 
   fileNames.forEach((fileName) => {
     const content = readFileContent(fileName);
@@ -62,7 +63,9 @@ export function obfuscateCommand(options: IOptions | null): void {
       throw new Error(getFileReadErrorMessage(fileName));
     }
     if (content.kind === "unsupported") {
-      throw new Error(getUnsupportedFileContentErrorMessage(fileName, content.reason));
+      console.warn(getUnsupportedFileContentWarningMessage(fileName, content.reason));
+      unsupportedFiles++;
+      return;
     }
     if (content.kind === "binary") {
       binaryFiles++;
@@ -73,6 +76,8 @@ export function obfuscateCommand(options: IOptions | null): void {
   });
   console.warn(`Obfuscated ${textFiles} file(s)\n`);
   if (binaryFiles > 0) console.warn(`Copied ${binaryFiles} binary file(s) unchanged.`);
+  if (unsupportedFiles > 0)
+    console.warn(`Copied ${unsupportedFiles} unsupported file(s) unchanged without obfuscation.`);
   stats({ stats: debugOptions.stats }, runtimeOptions);
   console.warn(`Obfuscated ${getObfuscatedWordsCount(runtimeOptions)} word(s)`);
   console.warn(`Obfuscation completed.`);

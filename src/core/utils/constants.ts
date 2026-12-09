@@ -39,8 +39,8 @@ export function getFileReadErrorMessage(filePath: string): string {
   return `error: unable to read '${filePath}'. Obfuscation stopped.`;
 }
 
-export function getUnsupportedFileContentErrorMessage(filePath: string, reason: string): string {
-  return `error: unsupported file content in '${filePath}': ${reason}. Convert source text to UTF-8 or exclude this file with generation.ignore. Obfuscation stopped.`;
+export function getUnsupportedFileContentWarningMessage(filePath: string, reason: string): string {
+  return `warning: copied '${filePath}' unchanged without obfuscation: ${reason}.`;
 }
 
 export const DEFAULT_CLI_OPTION = "-h";

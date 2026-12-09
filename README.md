@@ -70,7 +70,7 @@ npx codefend --check
 npx codefend --obfuscate
 ```
 
-The CLI copies files with common binary extensions, such as `.png`, `.jpg`, `.pdf`, `.zip`, `.woff`, and `.bin`, unchanged. Extension matching ignores case. Other files, including custom extensions and files without an extension, must be UTF-8 text. SVG, JSON, XML, HTML, and CSS remain text. Give assets the correct extension, or exclude them with `generation.ignore` and copy them separately.
+The CLI copies files with common binary extensions, such as `.png`, `.jpg`, `.pdf`, `.zip`, `.woff`, and `.bin`, unchanged. Extension matching ignores case. Other files, including custom extensions and files without an extension, are obfuscated as UTF-8 text. Files with unsupported encodings or control bytes are copied unchanged, with a warning for each file explaining why it was not obfuscated. Generation continues. File and folder names can still be renamed; references inside these copied files stay unchanged.
 
 Build and test the generated copy before distribution; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
 
