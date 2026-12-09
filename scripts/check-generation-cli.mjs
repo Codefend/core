@@ -270,23 +270,23 @@ function expectContentBehavior() {
   expectSourcePreserved(mixed, mixedSnapshot, mixedConfiguration);
 
   const unsupported = [
-    ["utf16le-bom.cjs", Buffer.concat([Buffer.from([0xff, 0xfe]), utf16le])],
-    ["utf16be-bom.cjs", Buffer.concat([Buffer.from([0xfe, 0xff]), utf16be])],
-    ["utf32le-bom.cjs", Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), utf32le])],
-    ["utf32be-bom.cjs", Buffer.concat([Buffer.from([0, 0, 0xfe, 0xff]), utf32be])],
-    ["utf16le-no-bom.cjs", utf16le],
-    ["utf16be-no-bom.cjs", utf16be],
-    ["utf32le-no-bom.cjs", utf32le],
-    ["utf32be-no-bom.cjs", utf32be],
-    ["late-invalid-utf8.cjs", Buffer.concat([Buffer.from(original.repeat(2048)), Buffer.from([0xc3, 0x28])])],
-    ["unknown-opaque.unknown", opaque],
-    ["control-character.cjs", Buffer.from("const m_total = 5;\x01\n")],
-    ["nul-character.cjs", Buffer.from("const m_total = 5;\0\n")],
-    ["delete-character.cjs", Buffer.from("const m_total = 5;\x7f\n")],
-    ["binary.js", png],
-    ["binary-extensionless", zip],
+    ["utf16le-bom.cjs", Buffer.concat([Buffer.from([0xff, 0xfe]), utf16le]), "UTF-16 text is not supported"],
+    ["utf16be-bom.cjs", Buffer.concat([Buffer.from([0xfe, 0xff]), utf16be]), "UTF-16 text is not supported"],
+    ["utf32le-bom.cjs", Buffer.concat([Buffer.from([0xff, 0xfe, 0, 0]), utf32le]), "UTF-32 text is not supported"],
+    ["utf32be-bom.cjs", Buffer.concat([Buffer.from([0, 0, 0xfe, 0xff]), utf32be]), "UTF-32 text is not supported"],
+    ["utf16le-no-bom.cjs", utf16le, "text contains unsupported control bytes"],
+    ["utf16be-no-bom.cjs", utf16be, "text contains unsupported control bytes"],
+    ["utf32le-no-bom.cjs", utf32le, "text contains unsupported control bytes"],
+    ["utf32be-no-bom.cjs", utf32be, "text contains unsupported control bytes"],
+    ["late-invalid-utf8.cjs", Buffer.concat([Buffer.from(original.repeat(2048)), Buffer.from([0xc3, 0x28])]), "text is not valid UTF-8"],
+    ["unknown-opaque.unknown", opaque, "text is not valid UTF-8"],
+    ["control-character.cjs", Buffer.from("const m_total = 5;\x01\n"), "text contains unsupported control bytes"],
+    ["nul-character.cjs", Buffer.from("const m_total = 5;\0\n"), "text contains unsupported control bytes"],
+    ["delete-character.cjs", Buffer.from("const m_total = 5;\x7f\n"), "text contains unsupported control bytes"],
+    ["binary.js", png, "text contains unsupported control bytes"],
+    ["binary-extensionless", zip, "text contains unsupported control bytes"],
   ];
-  for (const [index, [file, contents]] of unsupported.entries()) {
+  for (const [index, [file, contents, reason]] of unsupported.entries()) {
     const project = fixture(`content-unsupported-${index}`);
     writeSourceFiles(project, new Map([[file, contents], ["zz-after.cjs", original]]));
     const snapshot = sourceSnapshot(project);
@@ -303,10 +303,6 @@ function expectContentBehavior() {
     assert.equal(generated.status, 0, output);
     assert.ok(output.includes("Obfuscation completed."), output);
     const generatedFile = path.join(project.directory, "release", file);
-    const reason = index < 2 ? "UTF-16 text is not supported"
-      : index < 4 ? "UTF-32 text is not supported"
-      : index === 8 || index === 9 ? "text is not valid UTF-8"
-      : "text contains unsupported control bytes";
     assert.ok(output.includes(`warning: copied 'release/${file}' unchanged without obfuscation: ${reason}.`), output);
     assert.equal((output.match(/^warning: copied /gm) ?? []).length, 1, output);
     assert.ok(output.includes("Obfuscated 2 file(s)"), output);
