@@ -39,6 +39,10 @@ export function getFileReadErrorMessage(filePath: string): string {
   return `error: unable to read '${filePath}'. Obfuscation stopped.`;
 }
 
+export function getUnsupportedFileContentWarningMessage(filePath: string, reason: string): string {
+  return `warning: copied '${filePath}' unchanged without obfuscation: ${reason}.`;
+}
+
 export const DEFAULT_CLI_OPTION = "-h";
 
 export const CLI_OPTIONS = [
@@ -109,14 +113,20 @@ export const PARSERS: Partial<Record<IParserNames, { regexList: IInternalRegexOp
 export const DEFAULT_PARSER_NAME = PARSER_NAMES.default;
 export const CUSTOM_PARSER_NAME = "custom";
 
+export const PARSER_MIGRATION_GUIDES = {
+  naming: "https://codefend.github.io/docs/advanced-usage/parser/presets",
+  ai: "https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration",
+} as const;
+
 export const CODEFEND_CHECK_WARNING = {
   version: {
     code: "@meta/version-warning",
     message: `${OPTIONS_FILE_NAME} was generated in an older version of ${PROJECT_DISPLAY_NAME}.`,
   },
   deprecatedDefaultParser: {
+    // Keep the existing code so v3 warning-suppression settings continue to work.
     code: "@parser/deprecated-default-parser-warning",
-    message: `${PARSER_NAMES.Parser_A} has been deprecated.\nPlease rename '${PARSER_NAMES.Parser_A}' to '${DEFAULT_PARSER_NAME}' in your ${OPTIONS_FILE_NAME}.\nThis change will not affect functionality; it's only a name update.\nFor more information, please refer to this issue: https://github.com/Codefend/core/issues/182.`,
+    message: `is deprecated and will be removed in Codefend v4. V3 matching behavior is unchanged. V4 standardizes on explicitly marked 'm_' names to reduce unintended matches. Prepare internal names and their references, then select parser.name: '${PARSER_NAMES.startWithMAndUnderscore}' in v3. Changing parser.name alone does not migrate source code. Preserve external interfaces and test the generated output. See the naming guide and AI migration prompt below.`,
   },
   ignoreMissingPackageLock: {
     code: "@generation/ignore-missing-package-lock-warning",

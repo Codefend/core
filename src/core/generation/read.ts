@@ -1,6 +1,17 @@
 import fs from "fs";
 import path from "path";
 
+import { classifyFileContent, IGenerationFileContent } from "./content.js";
+
+export function readFileContent(filePath: string): IGenerationFileContent | null {
+  try {
+    return classifyFileContent(filePath, fs.readFileSync(filePath));
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
 export function readFile(path: string, flag = "r"): string | null {
   try {
     return fs.readFileSync(path, { encoding: "utf8", flag: flag });

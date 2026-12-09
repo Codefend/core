@@ -1,6 +1,6 @@
 import { getObfuscatedWordsCount, stats } from "../../core/debug/stats.js";
 import { copyFolder } from "../../core/generation/copy.js";
-import { getAllFileNamesInDir, readFile } from "../../core/generation/read.js";
+import { getAllFileNamesInDir, readFileContent } from "../../core/generation/read.js";
 import { removeFolder } from "../../core/generation/remove.js";
 import { writeFile } from "../../core/generation/write.js";
 import { validateGenerationPaths } from "../../core/generation/path-validation.js";
@@ -12,7 +12,7 @@ import {
 } from "../../core/options/options.js";
 import { obfuscate } from "../../core/process/obfuscate.js";
 import { buildRuntimeOptions } from "../../core/process/runtime.js";
-import { getFileReadErrorMessage } from "../../core/utils/constants.js";
+import { getFileReadErrorMessage, getUnsupportedFileContentWarningMessage } from "../../core/utils/constants.js";
 import { IOptions } from "../../models/options.js";
 import { printCheckResults } from "../output/checkResults.js";
 
@@ -53,15 +53,31 @@ export function obfuscateCommand(options: IOptions | null): void {
   );
 
   const fileNames = getAllFileNamesInDir(generationOptions.outputDir);
-  console.warn(`Obfuscated ${fileNames.length} file(s)\n`);
+  let textFiles = 0;
+  let binaryFiles = 0;
+  let unsupportedFiles = 0;
 
   fileNames.forEach((fileName) => {
-    const fileCode = readFile(fileName);
-    if (fileCode === null) {
+    const content = readFileContent(fileName);
+    if (content === null) {
       throw new Error(getFileReadErrorMessage(fileName));
     }
-    writeFile(fileName, obfuscate(fileCode, transformationOptions, parserOptions!, runtimeOptions));
+    if (content.kind === "unsupported") {
+      console.warn(getUnsupportedFileContentWarningMessage(fileName, content.reason));
+      unsupportedFiles++;
+      return;
+    }
+    if (content.kind === "binary") {
+      binaryFiles++;
+      return;
+    }
+    writeFile(fileName, obfuscate(content.text, transformationOptions, parserOptions!, runtimeOptions));
+    textFiles++;
   });
+  console.warn(`Obfuscated ${textFiles} file(s)\n`);
+  if (binaryFiles > 0) console.warn(`Copied ${binaryFiles} binary file(s) unchanged.`);
+  if (unsupportedFiles > 0)
+    console.warn(`Copied ${unsupportedFiles} unsupported file(s) unchanged without obfuscation.`);
   stats({ stats: debugOptions.stats }, runtimeOptions);
   console.warn(`Obfuscated ${getObfuscatedWordsCount(runtimeOptions)} word(s)`);
   console.warn(`Obfuscation completed.`);

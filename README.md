@@ -35,9 +35,7 @@ Obfuscation makes names less descriptive; it does not encrypt code or protect em
 
 Starting with **v3.3.0**, **`m_` is the recommended prefix** for words in source code and for file and folder names you want Codefend to obfuscate. The CLI can rename matching files and folders in the generated project.
 
-The `startWithMAndUnderscore` preset selects `m_` followed by an ASCII letter and then letters or digits, such as `m_total` or `m_retryCount`. Additional underscores, as in `m_total_amount`, are not selected. Mark names whose references you control and update their references together.
-
-**The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** When using a plugin, keep file and folder names unchanged and use `m_` only for names inside file contents. Changing path text without renaming the corresponding files can break imports and asset references.
+**The Webpack, Rollup, Vite, and esbuild plugins do not currently support file or folder renaming.** Keep file and folder names unchanged when using a plugin.
 
 The guides below explain how to adopt the convention in your project.
 
@@ -46,9 +44,7 @@ The guides below explain how to adopt the convention in your project.
 
 ### Migrate an existing project with AI
 
-The [AI migration guide](https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration) includes a **copyable prompt** to help your coding assistant adopt Codefend's naming conventions. It covers renaming internal variables, functions, and classes, updating references, preserving external interfaces, and testing the generated output.
-
-Visit the [docs](https://codefend.github.io/docs/) for instructions, examples, and advanced settings.
+Use the **copyable prompt** in the [AI migration guide](https://codefend.github.io/docs/basic-usage/naming-conventions/ai-assisted-migration) to help your coding assistant adopt the naming convention.
 
 ## Installation
 
@@ -61,7 +57,7 @@ npm install --save-dev codefend
 npx codefend --init
 ```
 
-In `.codefendrc.json`, set `parser.name` to `startWithMAndUnderscore` to select `m_` names. Point `generation.inputDir` at the text sources you want to process and `generation.outputDir` at a dedicated generated directory. The [configuration guide](https://codefend.github.io/docs/basic-usage/generating-configuration) provides a complete example.
+From v3.4.0, `--init` selects `startWithMAndUnderscore` for `m_` names. With v3.3.x, select it yourself in `.codefendrc.json`. Point `generation.inputDir` at your source and `generation.outputDir` at a dedicated generated directory. The [configuration guide](https://codefend.github.io/docs/basic-usage/generating-configuration) provides a complete example.
 
 Mark your internal names with `m_`, as shown in [Basic Usage](#basic-usage), then check the configuration and generate the output:
 
@@ -70,7 +66,7 @@ npx codefend --check
 npx codefend --obfuscate
 ```
 
-Build and test the generated copy before distribution. Keep binary assets outside the processed source tree; see the [build and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment) for the full workflow.
+Build and test the generated copy before distribution. See the [file handling and deployment guide](https://codefend.github.io/docs/distribution/build-and-deployment#cli-generate-source-before-your-build) for details.
 
 For projects without an npm setup, you can install the CLI globally with `npm install --global codefend` and use `codefend` in place of `npx codefend` above.
 
@@ -85,7 +81,7 @@ Add Codefend to an existing build using the plugin for your tool. Each guide inc
 | Rollup | [rollup-plugin-codefend](https://www.npmjs.com/package/rollup-plugin-codefend) | [Rollup guide](https://codefend.github.io/docs/examples/rollup) |
 | Webpack | [webpack-plugin-codefend](https://www.npmjs.com/package/webpack-plugin-codefend) | [Webpack guide](https://codefend.github.io/docs/examples/webpack) |
 
-Plugins transform file contents; keep file and folder names unchanged. Their options and build hooks differ, so follow the guide for your selected tool.
+Follow your plugin's guide for supported options and build behavior.
 
 ## Commands
 
@@ -181,6 +177,10 @@ Please refer to the [configuration](https://codefend.github.io/docs/references/c
 ## Migration guide
 
 Please refer to the [migration guide](https://codefend.github.io/docs/migrations/codefend-v3) section of the docs.
+
+## Changelog
+
+See the [changelog](https://codefend.github.io/docs/changelog/core).
 
 ## Contributing
 
